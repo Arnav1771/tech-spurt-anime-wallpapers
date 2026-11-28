@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
   let catalog = [];
+  let visibleItems = [];
   let currentActiveId = null;
+  let currentLightboxId = null;
   let activeCategory = 'all';
 
   // DOM Elements
@@ -69,6 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render Grid
   function renderGrid(items) {
+    visibleItems = items;
     grid.innerHTML = '';
     if (items.length === 0) {
       grid.innerHTML = `
@@ -207,6 +210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Lightbox Modal
   function openLightbox(item) {
+    currentLightboxId = item.id;
     const filename = item.file_url.split('/').pop();
     lightboxImg.src = item.file_url;
     lightboxTitle.textContent = item.title;
@@ -231,15 +235,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function closeLightbox() {
+    currentLightboxId = null;
     lightboxModal.classList.remove('active');
     document.body.style.overflow = '';
+  }
+
+  function stepLightbox(delta) {
+    if (!lightboxModal.classList.contains('active') || visibleItems.length === 0) return;
+    const idx = visibleItems.findIndex((w) => w.id === currentLightboxId);
+    const nextIdx = idx < 0 ? 0 : (idx + delta + visibleItems.length) % visibleItems.length;
+    openLightbox(visibleItems[nextIdx]);
   }
 
   lightboxClose.addEventListener('click', closeLightbox);
   lightboxBackdrop.addEventListener('click', closeLightbox);
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'Escape') {
+      closeLightbox();
+    } else if (e.key === 'ArrowRight') {
+      stepLightbox(1);
+    } else if (e.key === 'ArrowLeft') {
+      stepLightbox(-1);
+    }
   });
 
   // Filter & Search
@@ -257,6 +275,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         matchesCategory = item.anime.toLowerCase().includes('zenless');
       } else if (activeCategory === 'Pokemon') {
         matchesCategory = item.anime.toLowerCase().includes('pokemon');
+      } else if (activeCategory === 'Action') {
+        matchesCategory = ['Action', 'Shonen', 'Supernatural'].includes(item.category);
+      } else if (activeCategory === 'Gaming') {
+        matchesCategory = ['Gaming', 'Fantasy', 'Dark Fantasy'].includes(item.category);
       } else {
         matchesCategory = item.category === activeCategory;
       }
@@ -336,6 +358,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Initialize
+  window.addEventListener('hashchange', checkHash);
   renderGrid(catalog);
   if (catalog.length > 0) {
     setActiveWallpaper(catalog[0]);
